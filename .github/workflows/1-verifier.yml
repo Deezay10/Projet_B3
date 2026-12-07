@@ -1,0 +1,44 @@
+# Contrôle le code à chaque envoi. Tourne chez GitHub, sans accès à l'infra.
+name: 1 - Vérifier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.13.11
+
+      - name: OpenTofu - mise en forme (simple avertissement)
+        continue-on-error: true
+        working-directory: tofu
+        run: tofu fmt -check -diff -recursive
+
+      - name: OpenTofu - validité
+        working-directory: tofu
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+
+      - name: Ansible
+        working-directory: ansible
+        run: |
+          pipx install --include-deps ansible-lint
+          ansible-lint --offline site.yml
+
+      - name: Scripts
+        run: shellcheck scripts/*.sh

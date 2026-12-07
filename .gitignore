@@ -1,0 +1,16 @@
+# État et fichiers de travail d'OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+plan.bin
+plan.json
+
+# Inventaire généré
+ansible/inventaire.json
+
+# Secrets : jamais dans Git
+*.env
+*.pem
+*.key
+id_ed25519*
+wg*.conf

@@ -1,0 +1,75 @@
+# Crée les VM sur Proxmox (OpenTofu), puis les configure (Ansible).
+# Se lance à la main : onglet Actions > 3 - Déployer > Run workflow.
+name: 3 - Déployer
+run-name: "${{ inputs.action }} (lancé par ${{ github.actor }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "simuler = montre les changements sans rien toucher"
+        type: choice
+        options: [simuler, deployer]
+        default: simuler
+      autoriser_suppression:
+        description: "Autoriser la suppression ou le remplacement de VM"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Arrête l'étape dès qu'une commande échoue, même dans un enchaînement
+defaults:
+  run:
+    shell: bash
+
+# Jamais deux déploiements en même temps
+concurrency:
+  group: proxmox
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    # Seul le code relu et fusionné sur main peut toucher à l'infra
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, proxmox]
+    timeout-minutes: 60
+    env:
+      ACTION: ${{ inputs.action }}
+      AUTORISER_SUPPRESSION: ${{ inputs.autoriser_suppression }}
+      PROXMOX_VE_ENDPOINT: ${{ vars.PROXMOX_VE_ENDPOINT }}
+      PROXMOX_VE_API_TOKEN: ${{ secrets.PROXMOX_VE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Préparer OpenTofu
+        working-directory: tofu
+        run: tofu init -input=false -backend-config="path=$HOME/etat/projet_b3.tfstate"
+
+      - name: Calculer les changements
+        working-directory: tofu
+        run: |
+          TF_VAR_cle_ssh_publique="$(cat "$HOME/.ssh/id_ed25519.pub")"
+          export TF_VAR_cle_ssh_publique
+          tofu plan -input=false -no-color -out=plan.bin
+          tofu show -json plan.bin > plan.json
+          bash ../scripts/controler-plan.sh plan.json
+
+      - name: Créer ou modifier les VM
+        if: inputs.action == 'deployer'
+        working-directory: tofu
+        run: |
+          tofu apply -input=false -no-color plan.bin
+          tofu output -json inventaire > ../ansible/inventaire.json
+
+      - name: Configurer les VM
+        if: inputs.action == 'deployer'
+        working-directory: ansible
+        run: ansible-playbook site.yml
+
+      - name: Nettoyer
+        if: always()
+        run: rm -f tofu/plan.bin tofu/plan.json ansible/inventaire.json

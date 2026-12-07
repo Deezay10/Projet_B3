@@ -1,0 +1,25 @@
+# Toutes les VM Debian, placées comme dans KAN-57 et dimensionnées comme dans KAN-23.
+# Les adresses suivent la proposition de KAN-19 (VLAN X = 10.X.0.0/24), à valider.
+#
+# Pas dans cette liste :
+#   - Mgnt et Mgnt 2 : le runner tourne dessus, il ne doit pas pouvoir se supprimer
+#   - AD-DNS 1 et 2  : Windows, à créer depuis le modèle Windows Server 2025
+
+vms = {
+  # VLAN 20 - Serveurs
+  "bdd-1"          = { id = 2021, noeud = "prx1", vlan = 20, ip = "10.20.0.21", coeurs = 2, ram = 2048, disque = 20, groupes = ["bdd"] }
+  "bdd-2"          = { id = 2022, noeud = "prx2", vlan = 20, ip = "10.20.0.22", coeurs = 2, ram = 2048, disque = 20, groupes = ["bdd"] }
+  "bdd-3"          = { id = 2023, noeud = "prx3", vlan = 20, ip = "10.20.0.23", coeurs = 2, ram = 2048, disque = 20, groupes = ["bdd"] }
+  "glpi-nextcloud" = { id = 2031, noeud = "prx1", vlan = 20, ip = "10.20.0.31", coeurs = 2, ram = 6144, disque = 60, groupes = ["docker"] }
+  "vaultwarden"    = { id = 2032, noeud = "prx3", vlan = 20, ip = "10.20.0.32", coeurs = 1, ram = 1024, disque = 15, groupes = ["docker"] }
+
+  # VLAN 30 - Supervision
+  "zabbix"    = { id = 3011, noeud = "prx2", vlan = 30, ip = "10.30.0.11", coeurs = 2, ram = 4096, disque = 30, groupes = ["docker"] }
+  "guacamole" = { id = 3012, noeud = "prx3", vlan = 30, ip = "10.30.0.12", coeurs = 2, ram = 2048, disque = 20, groupes = ["docker"] }
+
+  # VLAN 40 - DMZ
+  "haproxy-1" = { id = 4011, noeud = "prx1", vlan = 40, ip = "10.40.0.11", coeurs = 1, ram = 512, disque = 10, groupes = ["haproxy"] }
+  "haproxy-2" = { id = 4012, noeud = "prx2", vlan = 40, ip = "10.40.0.12", coeurs = 1, ram = 512, disque = 10, groupes = ["haproxy"] }
+  "apache-1"  = { id = 4021, noeud = "prx1", vlan = 40, ip = "10.40.0.21", coeurs = 1, ram = 512, disque = 10, groupes = ["apache"] }
+  "apache-2"  = { id = 4022, noeud = "prx2", vlan = 40, ip = "10.40.0.22", coeurs = 1, ram = 512, disque = 10, groupes = ["apache"] }
+}
